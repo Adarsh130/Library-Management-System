@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Books – Library Management System</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+</head>
+<body class="bg-light">
+
+<!-- Navbar -->
+<nav class="navbar navbar-expand-lg navbar-dark bg-dark px-3">
+  <a class="navbar-brand fw-bold" href="/"><i class="bi bi-book-half me-2"></i>LibraryMS</a>
+  <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navMenu">
+    <span class="navbar-toggler-icon"></span>
+  </button>
+  <div class="collapse navbar-collapse" id="navMenu">
+    <ul class="navbar-nav ms-auto">
+      <li class="nav-item"><a class="nav-link" href="/"><i class="bi bi-house me-1"></i>Dashboard</a></li>
+      <li class="nav-item"><a class="nav-link active" href="/books.html"><i class="bi bi-book me-1"></i>Books</a></li>
+      <li class="nav-item"><a class="nav-link" href="/members.html"><i class="bi bi-people me-1"></i>Members</a></li>
+      <li class="nav-item"><a class="nav-link" href="/issues.html"><i class="bi bi-card-list me-1"></i>Issues</a></li>
+    </ul>
+  </div>
+</nav>
+
+<!-- Content -->
+<div class="container py-4">
+
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <h4 class="fw-bold mb-0"><i class="bi bi-book me-2"></i>Books</h4>
+    <button class="btn btn-primary" onclick="openModal()"><i class="bi bi-plus-lg me-1"></i>Add Book</button>
+  </div>
+
+  <!-- Search -->
+  <div class="input-group mb-3">
+    <span class="input-group-text"><i class="bi bi-search"></i></span>
+    <input type="text" class="form-control" id="search" placeholder="Search by title, author or ISBN…" oninput="filter()">
+  </div>
+
+  <!-- Table -->
+  <div class="card">
+    <div class="card-body p-0">
+      <table class="table table-hover mb-0">
+        <thead class="table-dark">
+          <tr><th>ID</th><th>Title</th><th>Author</th><th>ISBN</th><th>Category</th><th>Qty</th><th>Actions</th></tr>
+        </thead>
+        <tbody id="tbody">
+          <tr><td colspan="7" class="text-center py-4 text-muted">Loading…</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+</div>
+
+<!-- Modal -->
+<div class="modal fade" id="bookModal" tabindex="-1">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="modalTitle">Add Book</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <form id="bookForm">
+          <input type="hidden" id="bookId">
+          <div class="mb-2">
+            <label class="form-label">Title</label>
+            <input class="form-control" id="title" required>
+          </div>
+          <div class="mb-2">
+            <label class="form-label">Author</label>
+            <input class="form-control" id="author" required>
+          </div>
+          <div class="mb-2">
+            <label class="form-label">ISBN</label>
+            <input class="form-control" id="isbn">
+          </div>
+          <div class="mb-2">
+            <label class="form-label">Category</label>
+            <input class="form-control" id="category">
+          </div>
+          <div class="mb-2">
+            <label class="form-label">Quantity</label>
+            <input class="form-control" id="quantity" type="number" min="0" required>
+          </div>
+        </form>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+        <button class="btn btn-primary" onclick="save()">Save</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+const API = '/api/books';
+let books = [];
+const modal = new bootstrap.Modal(document.getElementById('bookModal'));
+
+async function load() {
+  books = await fetch(API).then(r => r.json());
+  render(books);
+}
+
+function render(data) {
+  const tbody = document.getElementById('tbody');
+  if (!data.length) { tbody.innerHTML = '<tr><td colspan="7" class="text-center text-muted">No books found.</td></tr>'; return; }
+  tbody.innerHTML = data.map(b => `
+    <tr>
+      <td>${b.id}</td>
+      <td><strong>${b.title}</strong></td>
+      <td>${b.author}</td>
+      <td><span class="badge bg-secondary">${b.isbn || '—'}</span></td>
+      <td>${b.category || '—'}</td>
+      <td><span class="badge ${b.quantity > 0 ? 'bg-success' : 'bg-danger'}">${b.quantity}</span></td>
+      <td>
+        <button class="btn btn-sm btn-outline-primary me-1" onclick="edit(${b.id})"><i class="bi bi-pencil"></i></button>
+        <button class="btn btn-sm btn-outline-danger" onclick="del(${b.id})"><i class="bi bi-trash"></i></button>
+      </td>
+    </tr>`).join('');
+}
+
+function filter() {
+  const q = document.getElementById('search').value.toLowerCase();
+  render(books.filter(b => [b.title,b.author,b.isbn].some(f => f?.toLowerCase().includes(q))));
+}
+
+function openModal(book = null) {
+  document.getElementById('bookForm').reset();
+  document.getElementById('bookId').value = book?.id || '';
+  document.getElementById('modalTitle').textContent = book ? 'Edit Book' : 'Add Book';
+  if (book) {
+    document.getElementById('title').value    = book.title;
+    document.getElementById('author').value   = book.author;
+    document.getElementById('isbn').value     = book.isbn || '';
+    document.getElementById('category').value = book.category || '';
+    document.getElementById('quantity').value = book.quantity;
+  }
+  modal.show();
+}
+
+function edit(id) { openModal(books.find(b => b.id === id)); }
+
+async function save() {
+  const id = document.getElementById('bookId').value;
+  const payload = {
+    title:    document.getElementById('title').value,
+    author:   document.getElementById('author').value,
+    isbn:     document.getElementById('isbn').value,
+    category: document.getElementById('category').value,
+    quantity: +document.getElementById('quantity').value,
+  };
+  const url = id ? `${API}/${id}` : API;
+  const method = id ? 'PUT' : 'POST';
+  await fetch(url, { method, headers: {'Content-Type':'application/json'}, body: JSON.stringify(payload) });
+  modal.hide();
+  load();
+}
+
+async function del(id) {
+  if (!confirm('Delete this book?')) return;
+  await fetch(`${API}/${id}`, { method: 'DELETE' });
+  load();
+}
+
+load();
+</script>
+</body>
+</html>
