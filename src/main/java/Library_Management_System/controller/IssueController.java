@@ -35,9 +35,15 @@ public class IssueController {
     }
 
     //update issue
-    @PostMapping("/{id}")
+    @PutMapping ("/{id}")
     public Issue updateIssue(@PathVariable Long id, @RequestBody Issue issue){
         return issueservices.updateIssue(id, issue);
+    }
+
+    //return the book and update the issue with return date
+    @PutMapping("/rerun/{id}")
+    public Issue returnBook(@PathVariable Long id, @RequestBody Issue issue){
+        return issueservices.returnBook(id,issue);
     }
 
     //delete issue

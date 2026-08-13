@@ -6,6 +6,8 @@ import Library_Management_System.repository.IssueRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
+import java.time.LocalDate;
+import java.time.temporal.ChronoUnit;
 import java.util.List;
 
 @Service
@@ -42,5 +44,21 @@ public class IssueServices {
 
     public void deleteissue(Long id) {
         issueRepository.deleteById(id);
+    }
+
+    public Issue returnBook(Long id, Issue issue) {
+        Issue existing = getById(id);
+        existing.setReturnDate(issue.getReturnDate());
+
+        // Calculate fine if the book is returned after the due date
+        if (existing.getReturnDate().isAfter(existing.getDueDate())) {
+            long daysLate = ChronoUnit.DAYS.between(existing.getDueDate(), existing.getReturnDate());
+            double fineAmount = daysLate * 1.0; // Assuming $1 fine per day late
+            existing.setFine(fineAmount);
+        } else {
+            existing.setFine(0.0);
+        }
+
+        return issueRepository.save(existing);
     }
 }

@@ -104,4 +104,7 @@ public class Issue {
                 ", fine=" + fine +
                 '}';
     }
+
+    public void setStatus(String returned) {
+    }
 }
